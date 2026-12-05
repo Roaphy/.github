@@ -16,7 +16,7 @@ Tools that take the sharp edges off MySQL / MariaDB backups, restores and day-tw
 
 ### [xtrachain](https://github.com/Roaphy/xtrachain) — XtraBackup chain manager
 
-A Perl CLI and a local web UI that manage percona XtraBackup **full + incremental
+A Perl CLI and a local web UI that manage Percona XtraBackup **full + incremental
 chains** end to end — no hand-written `xtrabackup` flags, no `--prepare` by hand.
 
 | Command | What it does |
