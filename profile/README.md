@@ -4,7 +4,8 @@
 
 **Database operations, made boring.**
 
-Tools that take the sharp edges off MySQL / MariaDB backups, restores and day-two work.
+Small, single-purpose tools that take the sharp edges off day-two database work —
+MySQL/MariaDB backups and restores, MongoDB exports — on servers you already run.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-3fb950.svg)](LICENSE)
 
@@ -16,48 +17,37 @@ Tools that take the sharp edges off MySQL / MariaDB backups, restores and day-tw
 
 ### [xtrachain](https://github.com/Roaphy/xtrachain) — XtraBackup chain manager
 
-A Perl CLI and a local web UI that manage Percona XtraBackup **full + incremental
-chains** end to end — no hand-written `xtrabackup` flags, no `--prepare` by hand.
+A Perl CLI and a local web UI for Percona XtraBackup **full + incremental chains**:
+build, verify, prepare, restore to a point in time, prune — no hand-written flags.
 
-| Command | What it does |
-| --- | --- |
-| `xbm full` / `xbm inc` | build a chain, or let the scheduler take an increment every 15 minutes |
-| `xbm verify` | check that every increment continues the previous LSN and nothing is marked failed |
-| `xbm prepare` | apply the log of a chain in the correct order |
-| `xbm restore --at '2026-12-04 20:30'` | stage, prepare, check the LSN, keep the old datadir aside, copy back |
-| `xbm prune --keep 3` | retention that never drops the newest chain |
-| `xbm gui` | the same, from a browser on `127.0.0.1:8765` |
+- `xbm full` / `xbm inc` — a chain, or an increment every 15 minutes
+- `xbm verify` → `xbm prepare` → `xbm restore --at '2026-12-04 20:30'`
+- `xbm gui` — the same from a browser on `127.0.0.1:8765`
+- Core Perl only, no CPAN; the MySQL password is stored AES-256 encrypted
 
-Highlights:
+### [mongoscoop](https://github.com/Roaphy/mongoscoop) — MongoDB queries to CSV
 
-- **Validate** proves a chain is restorable on a *copy*, so the live chain keeps accepting increments.
-- **Point in time** restore picks the nearest backup to a moment; a tie goes to the *earlier* backup.
-- The MySQL password is stored AES‑256 encrypted, keyed from a separate `0600` key file.
-- Core Perl only — no CPAN, no Node, no build step.
+A Go binary with a browser page: pick a saved connection, paste a `mongosh` script,
+press **Run**, download the CSV. For the colleague who needs the numbers, not the shell.
 
-```bash
-git clone https://github.com/Roaphy/xtrachain.git
-cd xtrachain
-xbm gui    # http://127.0.0.1:8765
-```
+- `emit(rows)` in an ordinary `mongosh` script is what becomes the CSV
+- Nested documents flatten to dotted columns; dates and decimals come out readable
+- One static binary, one RPM, and the real `mongosh` — no driver, no runtime
 
 ---
 
-## What we are after
+## How these are built
 
-| Goal | How we get there |
+| Rule | Why |
 | --- | --- |
-| Simplify database operations | one command instead of a page of `xtrabackup` flags |
-| Improve reliability and performance | staged prepare, explicit LSN checks, verification before anything is overwritten |
-| Share reusable automation | small readable tools that run on a plain, locked-down server |
-
----
+| One static program, one RPM, one systemd unit | install with `dnf`, nothing to babysit |
+| A web UI on `127.0.0.1` | usable without a terminal, invisible to the network |
+| Read-only database logins | the tools report and copy; they never need to write |
 
 ## Contributing
 
-Issues and pull requests are welcome on any repository here. Keep a change small,
-say which failure it prevents, and say what you tested it against (distribution,
-MySQL version, XtraBackup version).
+Issues and pull requests are welcome. Keep a change small, say which failure it
+prevents, and say what you tested it against (distribution, database version).
 
 ## Licence
 
