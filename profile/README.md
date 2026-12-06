@@ -20,9 +20,9 @@ MySQL/MariaDB backups and restores, MongoDB exports — on servers you already r
 A Perl CLI and a local web UI for Percona XtraBackup **full + incremental chains**:
 build, verify, prepare, restore to a point in time, prune — no hand-written flags.
 
-- `xbm full` / `xbm inc` — a chain, or an increment every 15 minutes
-- `xbm verify` → `xbm prepare` → `xbm restore --at '2026-12-04 20:30'`
-- `xbm gui` — the same from a browser on `127.0.0.1:8765`
+- `xtrachain full` / `xtrachain inc` — a chain, or an increment every 15 minutes
+- `xtrachain verify` → `xtrachain prepare` → `xtrachain restore --at '2026-12-04 20:30'`
+- `xtrachain gui` — the same from a browser on `127.0.0.1:8765`
 - Core Perl only, no CPAN; the MySQL password is stored AES-256 encrypted
 
 ### [mongoscoop](https://github.com/Roaphy/mongoscoop) — MongoDB queries to CSV
