@@ -34,13 +34,6 @@ press **Run**, download the CSV. For the colleague who needs the numbers, not th
 - Nested documents flatten to dotted columns; dates and decimals come out readable
 - One static binary, one RPM, and the real `mongosh` — no driver, no runtime
 
-### [xtrabackup-pitr-scripts](https://github.com/Roaphy/xtrabackup-pitr-scripts) — where this started
-
-The first draft of the backup tooling: cron'd Bash for a weekly full and hourly
-incrementals, plus a restore to the minute. The scripts were never published here —
-[xtrachain](https://github.com/Roaphy/xtrachain) is the maintained version of that
-same workflow.
-
 ---
 
 ## How these are built
