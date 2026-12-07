@@ -7,7 +7,7 @@
 Small, single-purpose tools that take the sharp edges off day-two database work —
 MySQL/MariaDB backups and restores, MongoDB exports — on servers you already run.
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-3fb950.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-3fb950.svg)](https://github.com/Roaphy/.github/blob/main/LICENSE)
 
 </div>
 
@@ -34,6 +34,13 @@ press **Run**, download the CSV. For the colleague who needs the numbers, not th
 - Nested documents flatten to dotted columns; dates and decimals come out readable
 - One static binary, one RPM, and the real `mongosh` — no driver, no runtime
 
+### [xtrabackup-pitr-scripts](https://github.com/Roaphy/xtrabackup-pitr-scripts) — where this started
+
+The first draft of the backup tooling: cron'd Bash for a weekly full and hourly
+incrementals, plus a restore to the minute. The scripts were never published here —
+[xtrachain](https://github.com/Roaphy/xtrachain) is the maintained version of that
+same workflow.
+
 ---
 
 ## How these are built
@@ -51,4 +58,4 @@ prevents, and say what you tested it against (distribution, database version).
 
 ## Licence
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](https://github.com/Roaphy/.github/blob/main/LICENSE).
