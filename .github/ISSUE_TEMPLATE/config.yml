@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: xtrachain Discussions
+    url: https://github.com/Roaphy/xtrachain/discussions
+    about: Ask a question, share an idea or discuss xtrachain usage.
+  - name: mongoscoop Discussions
+    url: https://github.com/Roaphy/mongoscoop/discussions
+    about: Ask a question, share an idea or discuss mongoscoop usage.
+  - name: Report a security vulnerability
+    url: https://github.com/Roaphy/xtrachain/security/advisories/new
+    about: Report security problems privately in the affected repository. Do not open a public issue.
