@@ -1,7 +1,0 @@
-name: Test form
-description: Temporary test form.
-body:
-  - type: textarea
-    id: test
-    attributes:
-      label: Test
