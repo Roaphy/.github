@@ -51,14 +51,14 @@ Reproducible Rocky Linux 9 benchmarks using the xtrachain workload:
 
 ---
 
-## How these are built
+## How the tools are built
 
 | Rule | Why |
 | --- | --- |
 | One static Go program, packaged for RPM and DEB | install with `dnf` or `apt`, nothing to babysit |
 | A web UI on `127.0.0.1` | usable without a terminal, invisible to the network |
 | Read-only database logins | the tools report and copy; they never need to write |
-| Security checks on every change | CodeQL, Code Quality, OSV-Scanner, Dependabot and OpenSSF Scorecard |
+| Security checks on the Go tools | CodeQL, Code Quality, OSV-Scanner, Dependabot and OpenSSF Scorecard |
 
 ## Community
 
