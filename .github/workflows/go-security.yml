@@ -283,7 +283,7 @@ jobs:
           while IFS= read -r pkg; do
             i=$((i + 1))
             ctx="$(mktemp -d)"
-            printf 'FROM %s\nCOPY pkg /tmp/pkg\nRUN dpkg-deb -x /tmp/pkg /\nRUN rm -f /tmp/pkg\n' "$TARGET_IMAGE" > "$ctx/Dockerfile"
+            printf 'FROM %s\nCOPY pkg /tmp/pkg\nRUN dpkg-deb -x /tmp/pkg / && (rm -f /tmp/pkg || true)\n' "$TARGET_IMAGE" > "$ctx/Dockerfile"
             cp "$pkg" "$ctx/pkg"
             docker build -q -t "local-scan/deb-$i:ci" "$ctx"
             docker run --rm \
