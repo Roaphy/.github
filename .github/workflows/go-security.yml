@@ -8,9 +8,9 @@ name: Go security scans
 #     security-events: write
 #
 # Package scans run one matrix job per distro image (rpm_images / deb_images).
-# Each job uploads its own SARIF with its own category, because upload-sarif
-# rejects several SARIF runs that share one category. Keep the image lists
-# comma-separated with no spaces, for example: rockylinux:9,rockylinux:8
+# The package-plan job splits the comma-separated image lists into matrices.
+# Each scan job uploads its own SARIF with its own category, because
+# upload-sarif rejects several SARIF runs that share one category.
 
 on:
   workflow_call:
@@ -41,12 +41,12 @@ on:
         type: string
         default: ''
       rpm_images:
-        description: Comma-separated distro images (no spaces) to install the RPM into
+        description: Comma-separated distro images to install the RPM into (Red Hat advisories)
         required: false
         type: string
         default: 'rockylinux:9'
       deb_images:
-        description: Comma-separated distro images (no spaces) to install the DEB into
+        description: Comma-separated distro images to install the DEB into (Ubuntu advisories)
         required: false
         type: string
         default: 'ubuntu:24.04'
@@ -135,16 +135,59 @@ jobs:
           sarif_file: trivy-sarif/trivy-image.sarif
           category: trivy-image
 
+  package-plan:
+    name: Package scan plan
+    if: ${{ inputs.scan_packages }}
+    runs-on: ubuntu-latest
+    outputs:
+      rpm_matrix: ${{ steps.plan.outputs.rpm_matrix }}
+      deb_matrix: ${{ steps.plan.outputs.deb_matrix }}
+    steps:
+      - name: Split the image lists into scan matrices
+        id: plan
+        env:
+          RPM_IMAGES: ${{ inputs.rpm_images }}
+          DEB_IMAGES: ${{ inputs.deb_images }}
+          RPM_BUILD_COMMAND: ${{ inputs.rpm_build_command }}
+          DEB_BUILD_COMMAND: ${{ inputs.deb_build_command }}
+        run: |
+          set -euo pipefail
+          matrix_for() {
+            images="$1"
+            build="$2"
+            if [ -z "$images" ] || [ -z "$build" ]; then
+              return 0
+            fi
+            printf '{"include":['
+            sep=""
+            IFS=',' read -ra list <<< "$images"
+            for img in "${list[@]}"; do
+              img="$(printf '%s' "$img" | tr -d '[:space:]')"
+              [ -n "$img" ] || continue
+              slug="$(printf '%s' "$img" | tr ':/.' '---')"
+              printf '%s{"image":"%s","slug":"%s"}' "$sep" "$img" "$slug"
+              sep=","
+            done
+            printf ']}'
+          }
+          rpm_matrix="$(matrix_for "$RPM_IMAGES" "$RPM_BUILD_COMMAND")"
+          deb_matrix="$(matrix_for "$DEB_IMAGES" "$DEB_BUILD_COMMAND")"
+          echo "rpm_matrix=$rpm_matrix" >> "$GITHUB_OUTPUT"
+          echo "deb_matrix=$deb_matrix" >> "$GITHUB_OUTPUT"
+          echo "rpm matrix: $rpm_matrix"
+          echo "deb matrix: $deb_matrix"
+
   rpm-scan:
     name: RPM package scan (${{ matrix.image }})
-    if: ${{ inputs.scan_packages && inputs.rpm_build_command != '' && inputs.rpm_images != '' }}
+    needs: package-plan
+    if: ${{ inputs.scan_packages && needs.package-plan.outputs.rpm_matrix != '' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
       security-events: write
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(format('{{"image":["{0}"]}}', replace(inputs.rpm_images, ',', '","'))) }}
+      matrix: ${{ fromJSON(needs.package-plan.outputs.rpm_matrix) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -196,18 +239,19 @@ jobs:
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: sarif-out
-          category: trivy-rpm-${{ replace(replace(matrix.image, ':', '-'), '/', '-') }}
+          category: trivy-rpm-${{ matrix.slug }}
 
   deb-scan:
     name: DEB package scan (${{ matrix.image }})
-    if: ${{ inputs.scan_packages && inputs.deb_build_command != '' && inputs.deb_images != '' }}
+    needs: package-plan
+    if: ${{ inputs.scan_packages && needs.package-plan.outputs.deb_matrix != '' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
       security-events: write
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(format('{{"image":["{0}"]}}', replace(inputs.deb_images, ',', '","'))) }}
+      matrix: ${{ fromJSON(needs.package-plan.outputs.deb_matrix) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -259,4 +303,4 @@ jobs:
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: sarif-out
-          category: trivy-deb-${{ replace(replace(matrix.image, ':', '-'), '/', '-') }}
+          category: trivy-deb-${{ matrix.slug }}
