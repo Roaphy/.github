@@ -210,28 +210,24 @@ jobs:
           bash -c "$RPM_BUILD_COMMAND"
           find . -type f -name '*.rpm' -not -path './.git/*' -printf '%p\n' || true
 
-      - name: Scan RPM packages on ${{ matrix.image }} (non-blocking)
+      - name: Scan RPM packages (non-blocking)
         continue-on-error: true
         env:
-          TARGET_IMAGE: ${{ matrix.image }}
           TRIVY_IMAGE: ${{ inputs.trivy_image }}
         run: |
           set -euo pipefail
+          sudo apt-get update >/dev/null
+          sudo apt-get install -y --no-install-recommends rpm cpio >/dev/null
           mkdir -p sarif-out
           i=0
           while IFS= read -r pkg; do
             i=$((i + 1))
             ctx="$(mktemp -d)"
-            printf 'FROM %s\nCOPY pkg /tmp/pkg\nRUN rpm -ivh --nodeps --noscripts /tmp/pkg\nRUN rm -f /tmp/pkg\n' "$TARGET_IMAGE" > "$ctx/Dockerfile"
-            cp "$pkg" "$ctx/pkg"
-            docker build -q -t "local-scan/rpm-$i:ci" "$ctx"
-            docker run --rm \
-              -v /var/run/docker.sock:/var/run/docker.sock \
-              -v "$PWD/sarif-out:/out" \
-              "$TRIVY_IMAGE" image \
-              --quiet --scanners vuln --ignore-unfixed \
-              --format sarif --output "/out/rpm-$i.sarif" \
-              "local-scan/rpm-$i:ci" || true
+            rootfs="$ctx/rootfs"
+            mkdir -p "$rootfs"
+            pkg_abs="$PWD/$pkg"
+            (cd "$rootfs" && rpm2cpio "$pkg_abs" | cpio -idmu)
+            docker run --rm               -v "$rootfs:/scan:ro"               -v "$PWD/sarif-out:/out"               "$TRIVY_IMAGE" rootfs               --quiet --scanners vuln --ignore-unfixed               --format sarif --output "/out/rpm-$i.sarif"               /scan || true
             rm -rf "$ctx"
           done < <(find . -type f -name '*.rpm' -not -path './.git/*' | sort)
           ls -l sarif-out || true
@@ -275,28 +271,24 @@ jobs:
           bash -c "$DEB_BUILD_COMMAND"
           find . -type f -name '*.deb' -not -path './.git/*' -printf '%p\n' || true
 
-      - name: Scan DEB packages on ${{ matrix.image }} (non-blocking)
+      - name: Scan DEB packages (non-blocking)
         continue-on-error: true
         env:
-          TARGET_IMAGE: ${{ matrix.image }}
           TRIVY_IMAGE: ${{ inputs.trivy_image }}
         run: |
           set -euo pipefail
+          sudo apt-get update >/dev/null
+          sudo apt-get install -y --no-install-recommends rpm cpio >/dev/null
           mkdir -p sarif-out
           i=0
           while IFS= read -r pkg; do
             i=$((i + 1))
             ctx="$(mktemp -d)"
-            printf 'FROM %s\nCOPY pkg /tmp/pkg\nRUN dpkg-deb -x /tmp/pkg / && (rm -f /tmp/pkg || true)\n' "$TARGET_IMAGE" > "$ctx/Dockerfile"
-            cp "$pkg" "$ctx/pkg"
-            docker build -q -t "local-scan/deb-$i:ci" "$ctx"
-            docker run --rm \
-              -v /var/run/docker.sock:/var/run/docker.sock \
-              -v "$PWD/sarif-out:/out" \
-              "$TRIVY_IMAGE" image \
-              --quiet --scanners vuln --ignore-unfixed \
-              --format sarif --output "/out/deb-$i.sarif" \
-              "local-scan/deb-$i:ci" || true
+            rootfs="$ctx/rootfs"
+            mkdir -p "$rootfs"
+            pkg_abs="$PWD/$pkg"
+            dpkg-deb -x "$pkg_abs" "$rootfs"
+            docker run --rm               -v "$rootfs:/scan:ro"               -v "$PWD/sarif-out:/out"               "$TRIVY_IMAGE" rootfs               --quiet --scanners vuln --ignore-unfixed               --format sarif --output "/out/deb-$i.sarif"               /scan || true
             rm -rf "$ctx"
           done < <(find . -type f -name '*.deb' -not -path './.git/*' | sort)
           ls -l sarif-out || true
