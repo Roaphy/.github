@@ -6,6 +6,11 @@ name: Go security scans
 #   permissions:
 #     contents: read
 #     security-events: write
+#
+# Package scans run one matrix job per distro image (rpm_images / deb_images).
+# Each job uploads its own SARIF with its own category, because upload-sarif
+# rejects several SARIF runs that share one category. Keep the image lists
+# comma-separated with no spaces, for example: rockylinux:9,rockylinux:8
 
 on:
   workflow_call:
@@ -36,12 +41,12 @@ on:
         type: string
         default: ''
       rpm_images:
-        description: Comma-separated distro images to install the RPM into (Red Hat advisories)
+        description: Comma-separated distro images (no spaces) to install the RPM into
         required: false
         type: string
         default: 'rockylinux:9'
       deb_images:
-        description: Comma-separated distro images to install the DEB into (Ubuntu advisories)
+        description: Comma-separated distro images (no spaces) to install the DEB into
         required: false
         type: string
         default: 'ubuntu:24.04'
@@ -81,8 +86,9 @@ jobs:
           test -s govulncheck.sarif || printf '%s\n' '{"$schema":"https://json.schemastore.org/sarif-2.1.0.json","version":"2.1.0","runs":[]}' > govulncheck.sarif
           head -c 400 govulncheck.sarif || true
 
-      - name: Upload govulncheck SARIF
+      - name: Upload govulncheck SARIF (non-blocking)
         if: ${{ hashFiles('govulncheck.sarif') != '' }}
+        continue-on-error: true
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: govulncheck.sarif
@@ -121,20 +127,24 @@ jobs:
             --format sarif --output /out/trivy-image.sarif \
             local/scan-target:ci || true
 
-      - name: Upload Trivy image SARIF
+      - name: Upload Trivy image SARIF (non-blocking)
         if: ${{ hashFiles('trivy-sarif/trivy-image.sarif') != '' }}
+        continue-on-error: true
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: trivy-sarif/trivy-image.sarif
           category: trivy-image
 
-  package-scan:
-    name: RPM/DEB package scan (Trivy)
-    if: ${{ inputs.scan_packages }}
+  rpm-scan:
+    name: RPM package scan (${{ matrix.image }})
+    if: ${{ inputs.scan_packages && inputs.rpm_build_command != '' && inputs.rpm_images != '' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
       security-events: write
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(format('{{"image":["{0}"]}}', replace(inputs.rpm_images, ',', '","'))) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -145,63 +155,108 @@ jobs:
           go-version-file: go.mod
           cache: false
 
-      - name: Build packages (non-blocking)
+      - name: Build RPM packages (non-blocking)
         continue-on-error: true
         env:
           RPM_BUILD_COMMAND: ${{ inputs.rpm_build_command }}
-          DEB_BUILD_COMMAND: ${{ inputs.deb_build_command }}
         run: |
           set -euo pipefail
-          if [ -n "$RPM_BUILD_COMMAND" ]; then bash -c "$RPM_BUILD_COMMAND"; fi
-          if [ -n "$DEB_BUILD_COMMAND" ]; then bash -c "$DEB_BUILD_COMMAND"; fi
-          find . -type f \( -name '*.rpm' -o -name '*.deb' \) -not -path './.git/*' -printf '%p\n' || true
+          bash -c "$RPM_BUILD_COMMAND"
+          find . -type f -name '*.rpm' -not -path './.git/*' -printf '%p\n' || true
 
-      - name: Scan packages in their target distro images (non-blocking)
+      - name: Scan RPM packages on ${{ matrix.image }} (non-blocking)
         continue-on-error: true
         env:
-          RPM_IMAGES: ${{ inputs.rpm_images }}
-          DEB_IMAGES: ${{ inputs.deb_images }}
+          TARGET_IMAGE: ${{ matrix.image }}
           TRIVY_IMAGE: ${{ inputs.trivy_image }}
         run: |
           set -euo pipefail
           mkdir -p sarif-out
-          scan_image() {
-            name="$1"; image="$2"; pkg="$3"; installer="$4"
+          i=0
+          while IFS= read -r pkg; do
+            i=$((i + 1))
             ctx="$(mktemp -d)"
-            printf 'FROM %s\nCOPY pkg /tmp/pkg\nRUN %s\nRUN rm -f /tmp/pkg\n' "$image" "$installer" > "$ctx/Dockerfile"
+            printf 'FROM %s\nCOPY pkg /tmp/pkg\nRUN rpm -ivh --nodeps --noscripts /tmp/pkg\nRUN rm -f /tmp/pkg\n' "$TARGET_IMAGE" > "$ctx/Dockerfile"
             cp "$pkg" "$ctx/pkg"
-            docker build -q -t "local-scan/$name:ci" "$ctx"
+            docker build -q -t "local-scan/rpm-$i:ci" "$ctx"
             docker run --rm \
               -v /var/run/docker.sock:/var/run/docker.sock \
               -v "$PWD/sarif-out:/out" \
               "$TRIVY_IMAGE" image \
               --quiet --scanners vuln --ignore-unfixed \
-              --format sarif --output "/out/$name.sarif" \
-              "local-scan/$name:ci" || true
+              --format sarif --output "/out/rpm-$i.sarif" \
+              "local-scan/rpm-$i:ci" || true
             rm -rf "$ctx"
-          }
-          i=0
-          while IFS= read -r pkg; do
-            i=$((i + 1))
-            IFS=',' read -ra imgs <<< "$RPM_IMAGES"
-            for img in "${imgs[@]}"; do
-              safe="$(printf '%s' "$img" | tr ':/.' '---')"
-              scan_image "rpm-$i-$safe" "$img" "$pkg" "rpm -ivh --nodeps --noscripts /tmp/pkg"
-            done
           done < <(find . -type f -name '*.rpm' -not -path './.git/*' | sort)
-          i=0
-          while IFS= read -r pkg; do
-            i=$((i + 1))
-            IFS=',' read -ra imgs <<< "$DEB_IMAGES"
-            for img in "${imgs[@]}"; do
-              safe="$(printf '%s' "$img" | tr ':/.' '---')"
-              scan_image "deb-$i-$safe" "$img" "$pkg" "dpkg-deb -x /tmp/pkg /"
-            done
-          done < <(find . -type f -name '*.deb' -not -path './.git/*' | sort)
           ls -l sarif-out || true
 
-      - name: Upload package SARIF
+      - name: Upload RPM SARIF (non-blocking)
         if: ${{ hashFiles('sarif-out/*.sarif') != '' }}
+        continue-on-error: true
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: sarif-out
+          category: trivy-rpm-${{ replace(replace(matrix.image, ':', '-'), '/', '-') }}
+
+  deb-scan:
+    name: DEB package scan (${{ matrix.image }})
+    if: ${{ inputs.scan_packages && inputs.deb_build_command != '' && inputs.deb_images != '' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(format('{{"image":["{0}"]}}', replace(inputs.deb_images, ',', '","'))) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Build DEB packages (non-blocking)
+        continue-on-error: true
+        env:
+          DEB_BUILD_COMMAND: ${{ inputs.deb_build_command }}
+        run: |
+          set -euo pipefail
+          bash -c "$DEB_BUILD_COMMAND"
+          find . -type f -name '*.deb' -not -path './.git/*' -printf '%p\n' || true
+
+      - name: Scan DEB packages on ${{ matrix.image }} (non-blocking)
+        continue-on-error: true
+        env:
+          TARGET_IMAGE: ${{ matrix.image }}
+          TRIVY_IMAGE: ${{ inputs.trivy_image }}
+        run: |
+          set -euo pipefail
+          mkdir -p sarif-out
+          i=0
+          while IFS= read -r pkg; do
+            i=$((i + 1))
+            ctx="$(mktemp -d)"
+            printf 'FROM %s\nCOPY pkg /tmp/pkg\nRUN dpkg-deb -x /tmp/pkg /\nRUN rm -f /tmp/pkg\n' "$TARGET_IMAGE" > "$ctx/Dockerfile"
+            cp "$pkg" "$ctx/pkg"
+            docker build -q -t "local-scan/deb-$i:ci" "$ctx"
+            docker run --rm \
+              -v /var/run/docker.sock:/var/run/docker.sock \
+              -v "$PWD/sarif-out:/out" \
+              "$TRIVY_IMAGE" image \
+              --quiet --scanners vuln --ignore-unfixed \
+              --format sarif --output "/out/deb-$i.sarif" \
+              "local-scan/deb-$i:ci" || true
+            rm -rf "$ctx"
+          done < <(find . -type f -name '*.deb' -not -path './.git/*' | sort)
+          ls -l sarif-out || true
+
+      - name: Upload DEB SARIF (non-blocking)
+        if: ${{ hashFiles('sarif-out/*.sarif') != '' }}
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: sarif-out
+          category: trivy-deb-${{ replace(replace(matrix.image, ':', '-'), '/', '-') }}
