@@ -6,11 +6,10 @@ database tools and reproducible benchmark notes.
 ## Before you start
 
 - For a bug, open an issue with the bug report form.
-- For a question or an idea, start a Discussion in the relevant repository.
+- For a question or an idea, open an issue in the relevant repository.
 - For a security problem, do not open a public issue. Follow
   [`SECURITY.md`](SECURITY.md).
-- For a large change, open an issue or a Discussion first so we can agree on
-  the scope.
+- For a large change, open an issue first so we can agree on the scope.
 
 ## Making a change
 
@@ -27,7 +26,7 @@ database tools and reproducible benchmark notes.
 
 - Use clear, short commit messages. Explain why, not only what.
 - Keep the pull request description short and specific.
-- Link the issue or Discussion when one exists.
+- Link the issue when one exists.
 - Be ready to make small review changes.
 
 ## Licence

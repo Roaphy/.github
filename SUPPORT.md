@@ -2,10 +2,7 @@
 
 ## Questions and ideas
 
-Use GitHub Discussions in the relevant repository:
-
-- [xtrachain Discussions](https://github.com/Roaphy/xtrachain/discussions)
-- [mongoscoop Discussions](https://github.com/Roaphy/mongoscoop/discussions)
+See each repository's README, then open an issue in the relevant repository.
 
 ## Bugs and feature requests
 
@@ -20,7 +17,7 @@ request form. Include:
 
 ## Security problems
 
-Do not open a public issue or Discussion. Follow
+Do not open a public issue. Follow
 [`SECURITY.md`](SECURITY.md) and use private vulnerability reporting in the
 affected repository.
 
