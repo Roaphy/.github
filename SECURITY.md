@@ -21,7 +21,7 @@ Use GitHub private vulnerability reporting in the affected repository:
 
 That opens a private advisory that only the maintainer can see. If you are not
 sure which repository is affected, use the
-[xtrachain advisory form](https://github.com/Roaphy/xtrachain/security/advisories/new)
+[shared Roaphy advisory form](https://github.com/Roaphy/.github/security/advisories/new)
 and say so in the report.
 
 Please include:
