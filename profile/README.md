@@ -7,9 +7,6 @@
 Small, self-hosted tools for MySQL, MariaDB and MongoDB — backup chains,
 point-in-time restores and data exports on servers you already run.
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-3fb950.svg)](https://github.com/Roaphy/.github/blob/main/LICENSE)
-[![Discussions](https://img.shields.io/badge/community-Discussions-1f883d.svg)](https://github.com/Roaphy/xtrachain/discussions)
-
 </div>
 
 ---
@@ -62,11 +59,12 @@ Reproducible Rocky Linux 9 benchmarks using the xtrachain workload:
 
 ## Community
 
-- **Questions and ideas:** use [xtrachain Discussions](https://github.com/Roaphy/xtrachain/discussions) or [mongoscoop Discussions](https://github.com/Roaphy/mongoscoop/discussions).
-- **Bugs and feature requests:** open an issue in the relevant repository.
+- **Docs, bugs and feature requests:** see each repository's README, then open an issue in the relevant repository.
+- **Paid support (`mongoscoop`):** email `ahmedhabeeb556@gmail.com` with the subject `[MongoScoop Support]`. Paid work is agreed in writing before it starts. Never send passwords, tokens, keys, connection strings or customer data by email.
 - **Security reports:** follow the repository `SECURITY.md`; do not open a public issue.
 - **Contributing:** see [CONTRIBUTING.md](https://github.com/Roaphy/.github/blob/main/CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](https://github.com/Roaphy/.github/blob/main/CODE_OF_CONDUCT.md).
 
 ## Licence
 
-MIT — see [LICENSE](https://github.com/Roaphy/.github/blob/main/LICENSE).
+Each repository states its licence in its `LICENSE` file. In `mongoscoop`,
+releases through `v3.2.2` remain MIT-licensed; newer releases follow Apache-2.0.
