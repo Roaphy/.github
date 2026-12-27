@@ -67,5 +67,4 @@ Reproducible Rocky Linux 9 benchmarks using the xtrachain workload:
 ## Licence
 
 All Roaphy repositories are licensed under Apache-2.0. Each repository states
-its licence in its `LICENSE` file. In `mongoscoop`, releases through `v3.2.2`
-remain MIT-licensed; newer releases follow Apache-2.0.
+its licence in its `LICENSE` file.
