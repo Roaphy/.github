@@ -1,0 +1,82 @@
+name: CI
+
+# Self-check for Roaphy/.github: validates YAML syntax, runs ShellCheck on the
+# Gate script, and runs the Roaphy Gate against this repository.
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: YAML, ShellCheck, and Roaphy Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      PYYAML_VERSION: '6.0.5'
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+
+      - name: Validate YAML syntax
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check "pyyaml==${PYYAML_VERSION}"
+          python - <<'PY'
+          import glob
+          import sys
+          import yaml
+
+          patterns = [
+              '.github/workflows/*.yml',
+              '.github/workflows/*.yaml',
+              '.github/ISSUE_TEMPLATE/*.yml',
+              '.github/ISSUE_TEMPLATE/*.yaml',
+              '.github/dependabot.yml',
+              'templates/*.yml',
+              'templates/*.yaml',
+              '*.yml',
+              '*.yaml',
+          ]
+          files = sorted({f for pattern in patterns for f in glob.glob(pattern)})
+          if not files:
+              print('No YAML files found.')
+              sys.exit(1)
+          failed = 0
+          for path in files:
+              try:
+                  with open(path, encoding='utf-8') as handle:
+                      yaml.safe_load(handle)
+                  print(f'OK   {path}')
+              except Exception as exc:  # noqa: BLE001 - report every parse error
+                  failed += 1
+                  print(f'FAIL {path}: {exc}')
+          sys.exit(1 if failed else 0)
+          PY
+
+      - name: Install ShellCheck
+        run: |
+          set -euo pipefail
+          if ! command -v shellcheck >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq shellcheck
+          fi
+          shellcheck --version
+
+      - name: Run ShellCheck
+        run: shellcheck .github/scripts/roaphy-gate.sh
+
+      - name: Run Roaphy Gate
+        run: bash .github/scripts/roaphy-gate.sh

@@ -1,0 +1,110 @@
+name: Reusable Go CI
+
+# Shared Go checks for Roaphy Go repositories.
+#
+# Caller example (pin the full 40-character commit SHA):
+#   jobs:
+#     go:
+#       uses: Roaphy/.github/.github/workflows/reusable-go.yml@<40-char-sha>
+#       permissions:
+#         contents: read
+#
+# The repository must provide go.mod (or pass go-version-file relative to the
+# repository root). Copy templates/golangci.v2.yml to .golangci.yml to use the
+# Roaphy linter baseline.
+
+on:
+  workflow_call:
+    inputs:
+      go-version-file:
+        description: Path to go.mod, go.work, or .go-version, relative to the repository root.
+        required: false
+        type: string
+        default: go.mod
+      go-version:
+        description: Optional Go version override. When empty, go-version-file selects the version.
+        required: false
+        type: string
+        default: ''
+      golangci-lint-version:
+        description: golangci-lint version to run.
+        required: false
+        type: string
+        default: v2.16.0
+      govulncheck-version:
+        description: govulncheck version to run.
+        required: false
+        type: string
+        default: v1.11.0
+      working-directory:
+        description: Directory that contains the Go module, relative to the repository root.
+        required: false
+        type: string
+        default: .
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    name: Go checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Go from go-version-file
+        if: ${{ inputs.go-version == '' }}
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: ${{ inputs.go-version-file }}
+          cache: true
+
+      - name: Set up Go from go-version override
+        if: ${{ inputs.go-version != '' }}
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ inputs.go-version }}
+          cache: true
+
+      - name: Check gofmt
+        run: |
+          set -euo pipefail
+          mapfile -t files < <(git ls-files '*.go')
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "No tracked Go files to check."
+            exit 0
+          fi
+          unformatted="$(gofmt -l "${files[@]}")"
+          if [ -n "$unformatted" ]; then
+            echo "::error::gofmt found files that need formatting:"
+            echo "$unformatted"
+            gofmt -d "${files[@]}"
+            exit 1
+          fi
+
+      - name: Run go vet
+        run: go vet ./...
+
+      - name: Run go test with race detector
+        run: go test -race ./...
+
+      - name: Run golangci-lint
+        uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
+        with:
+          version: ${{ inputs.golangci-lint-version }}
+          working-directory: ${{ inputs.working-directory }}
+
+      - name: Run govulncheck
+        env:
+          GOVULNCHECK_VERSION: ${{ inputs.govulncheck-version }}
+        run: |
+          set -euo pipefail
+          go install "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}"
+          "$(go env GOPATH)/bin/govulncheck" ./...

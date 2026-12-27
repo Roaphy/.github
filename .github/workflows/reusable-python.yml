@@ -1,0 +1,155 @@
+name: Reusable Python CI
+
+# Shared Python checks for Roaphy Python repositories.
+#
+# Caller example (pin the full 40-character commit SHA):
+#   jobs:
+#     python:
+#       uses: Roaphy/.github/.github/workflows/reusable-python.yml@<40-char-sha>
+#       permissions:
+#         contents: read
+#
+# Dependency vulnerability scanning is covered by reusable-security.yml
+# (OSV-Scanner). Set run-pip-audit: true only when you also want pip-audit.
+
+on:
+  workflow_call:
+    inputs:
+      python-version:
+        description: Python version to install.
+        required: false
+        type: string
+        default: '3.13'
+      working-directory:
+        description: Directory that contains the Python project, relative to the repository root.
+        required: false
+        type: string
+        default: .
+      run-pip-audit:
+        description: Also run pip-audit. Off by default because reusable-security.yml runs OSV-Scanner.
+        required: false
+        type: boolean
+        default: false
+      ruff-version:
+        description: ruff version to run.
+        required: false
+        type: string
+        default: '0.17.8'
+      pytest-version:
+        description: pytest version to run.
+        required: false
+        type: string
+        default: '9.2.0'
+      pip-audit-version:
+        description: pip-audit version to run when run-pip-audit is true.
+        required: false
+        type: string
+        default: '2.10.1'
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Python checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ inputs.python-version }}
+
+      - name: Verify lockfile or pinned dependencies
+        run: |
+          set -euo pipefail
+          if [ -f uv.lock ] || [ -f poetry.lock ] || [ -f pdm.lock ] || [ -f Pipfile.lock ] || [ -f requirements.lock ]; then
+            echo "Lockfile found."
+            exit 0
+          fi
+          if [ -f requirements.txt ]; then
+            if ! grep -qE '^[A-Za-z0-9]' requirements.txt; then
+              echo "::error file=requirements.txt::requirements.txt has no pinned dependencies."
+              exit 1
+            fi
+            unpinned="$(grep -vE '^[[:space:]]*(#|$)' requirements.txt | grep -vE '^(-|--)' | grep -v '==' || true)"
+            if [ -n "$unpinned" ]; then
+              echo "::error file=requirements.txt::requirements.txt must pin every dependency with '==' (or use a lockfile)."
+              echo "$unpinned"
+              exit 1
+            fi
+            echo "Fully pinned requirements.txt found."
+            exit 0
+          fi
+          echo "::error::No lockfile (uv.lock, poetry.lock, pdm.lock, Pipfile.lock, requirements.lock) or fully pinned requirements.txt found."
+          exit 1
+
+      - name: Install dependencies
+        run: |
+          set -euo pipefail
+          if [ -f requirements.txt ]; then
+            python -m pip install --disable-pip-version-check -r requirements.txt
+          elif [ -f requirements.lock ]; then
+            python -m pip install --disable-pip-version-check -r requirements.lock
+          elif [ -f uv.lock ]; then
+            python -m pip install --disable-pip-version-check uv
+            uv sync --frozen --no-progress
+            echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+          elif [ -f poetry.lock ]; then
+            python -m pip install --disable-pip-version-check poetry
+            poetry install --no-interaction --no-ansi
+            echo "$(poetry env info --path)/bin" >> "$GITHUB_PATH"
+          elif [ -f Pipfile.lock ]; then
+            python -m pip install --disable-pip-version-check pipenv
+            pipenv install --deploy --system
+          elif [ -f pdm.lock ]; then
+            python -m pip install --disable-pip-version-check pdm
+            pdm install --check --no-editable
+            echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+          else
+            echo "::error::No supported dependency file found."
+            exit 1
+          fi
+
+      - name: Install CI tools
+        env:
+          RUFF_VERSION: ${{ inputs.ruff-version }}
+          PYTEST_VERSION: ${{ inputs.pytest-version }}
+          PIP_AUDIT_VERSION: ${{ inputs.pip-audit-version }}
+          RUN_PIP_AUDIT: ${{ inputs.run-pip-audit }}
+        run: |
+          set -euo pipefail
+          tools=("ruff==${RUFF_VERSION}" "pytest==${PYTEST_VERSION}")
+          if [ "$RUN_PIP_AUDIT" = "true" ]; then
+            tools+=("pip-audit==${PIP_AUDIT_VERSION}")
+          fi
+          python -m pip install --disable-pip-version-check "${tools[@]}"
+
+      - name: Check formatting with ruff
+        run: ruff format --check .
+
+      - name: Lint with ruff
+        run: ruff check .
+
+      - name: Run pytest
+        run: pytest
+
+      - name: Run pip-audit (opt-in)
+        if: ${{ inputs.run-pip-audit }}
+        run: |
+          set -euo pipefail
+          if [ -f requirements.txt ]; then
+            python -m pip_audit -r requirements.txt
+          elif [ -f requirements.lock ]; then
+            python -m pip_audit -r requirements.lock
+          else
+            python -m pip_audit
+          fi

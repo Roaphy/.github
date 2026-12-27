@@ -1,0 +1,19 @@
+# Copy this file to .github/dependabot.yml in each Roaphy repository.
+# Dependabot reads only .github/dependabot.yml, not this template.
+#
+# Weekly Dependabot updates for SHA-pinned GitHub Actions. Dependabot reads the
+# version comment (for example "# v7.0.1") next to each pinned SHA and opens
+# pull requests with the new version and commit SHA.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: ci
+    groups:
+      github-actions:
+        patterns:
+          - "*"

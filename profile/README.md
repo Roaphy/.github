@@ -2,69 +2,57 @@
 
 # Roaphy
 
-**Database operations, made boring.**
-
-Small, self-hosted tools for MySQL, MariaDB and MongoDB — backup chains,
-point-in-time restores and data exports on servers you already run.
+**Production-grade open-source tools for DBAs. Minimal, auditable, built for real workloads.**
 
 </div>
 
 ---
 
-## Projects
+Roaphy builds small, self-hosted tools for database operations. Each tool does
+one job, ships with a verifiable build, and keeps your data on servers you
+already run.
 
-### [xtrachain](https://github.com/Roaphy/xtrachain) — backup chain manager for MySQL, MariaDB and Percona XtraBackup
+## Tool catalog
 
-[![latest release](https://img.shields.io/github/v/release/Roaphy/xtrachain)](https://github.com/Roaphy/xtrachain/releases/latest)
+| Tool | Engine / Scope | Stack | Status | Lead Maintainer |
+| --- | --- | --- | --- | --- |
+| [xtrachain](https://github.com/Roaphy/xtrachain) | MySQL, MariaDB and Percona XtraBackup backup chains: backup, verify, prepare, point-in-time restore, retention | Go | Incubating | [@Habeeb556](https://github.com/Habeeb556) |
+| [mongoscoop](https://github.com/Roaphy/mongoscoop) | MongoDB: run `mongosh` scripts in a browser page and export results to XLSX or CSV | Go | Incubating | [@Habeeb556](https://github.com/Habeeb556) |
+| [OraPgStream](https://github.com/Roaphy/OraPgStream) | Oracle to PostgreSQL change data capture (CDC) using LogMiner | Python | Incubating | [@Desho-1](https://github.com/Desho-1) |
+| _Incoming Go tool_ | Placeholder for the next Go tool | Go | Incubating | TBD |
+| _Incoming Python tool_ | Placeholder for the next Python tool | Python | Incubating | TBD |
 
-A Go CLI and local web UI for **full + incremental backup chains**:
-back up, validate, prepare, restore to a point in time and prune old backups.
+Status tiers:
 
-- Works with Percona XtraBackup on MySQL and `mariadb-backup` on MariaDB. Tool detection is automatic.
-- `xtrachain full` / `xtrachain inc` — build a chain or run an increment on a schedule.
-- `xtrachain verify` → `xtrachain prepare` → `xtrachain restore --at '2026-12-04 20:30'`.
-- `xtrachain gui` — the same actions from a browser on `127.0.0.1:8765`.
-- AES-256 encryption, QuickLZ compression for MariaDB, retention policies and a local web UI.
-- Linux amd64 binary, `.tar.gz`, EL8/EL9 RPMs and Debian `.deb` with SLSA build provenance.
+- **Production** — passes 100% of the Roaphy Gate.
+- **Incubating** — onboarding toward the standard.
 
-### [mongoscoop](https://github.com/Roaphy/mongoscoop) — MongoDB queries to Excel and CSV
+## Benchmarks
 
-[![latest release](https://img.shields.io/github/v/release/Roaphy/mongoscoop)](https://github.com/Roaphy/mongoscoop/releases/latest)
-
-A Go binary with a browser page: pick a saved data source, paste a `mongosh` script,
-press **Run**, download the result. For the colleague who needs the numbers, not the shell.
-
-- `emit(rows)` in an ordinary `mongosh` script becomes the export.
-- Excel (`.xlsx`) or CSV output; nested documents flatten to dotted columns, and dates and decimals come out readable.
-- One static binary, RPM/DEB packages and the real `mongosh` — no driver, no runtime.
-
-### Database benchmarks
-
-Reproducible Rocky Linux 9 benchmarks using the xtrachain workload:
+These repositories document reproducible Rocky Linux 9 database tuning and
+benchmark runs. They are not tool releases and are not part of the tool catalog
+above.
 
 - [percona-mysql-showdown](https://github.com/Roaphy/percona-mysql-showdown) — Percona Server for MySQL 8.4 LTS with sysbench.
 - [percona-mongo-showdown](https://github.com/Roaphy/percona-mongo-showdown) — Percona Server for MongoDB 8.0 with read/write tests.
 - [percona-pg-showdown](https://github.com/Roaphy/percona-pg-showdown) — Percona Distribution for PostgreSQL 18 with pgbench.
 
----
+## Engineering Standard
 
-## How the tools are built
+- **Verifiable builds** — releases build from tagged source in CI and publish checksums and build provenance. Users can rebuild any artifact.
+- **SHA-pinned CI** — every third-party GitHub Action is pinned to a full 40-character commit SHA. Workflows declare least-privilege `permissions:` blocks. Go and Python repositories share the reusable workflows, security scans, and Roaphy Gate from [`Roaphy/.github`](https://github.com/Roaphy/.github).
+- **Safe database defaults** — web interfaces bind to `127.0.0.1` by default. Network clients verify TLS certificates by default. Tools use read-only database logins where the task allows it. Secrets never appear in logs, issues, or reports.
+- **Public support** — bugs and usage questions go to GitHub Issues and GitHub Discussions only. Security reports go through GitHub Private Vulnerability Reporting only. We do not publish personal email addresses.
+- **Apache-2.0 per repository** — every repository includes its own Apache-2.0 `LICENSE` file. GitHub does not inherit licenses across repositories.
 
-| Rule | Why |
-| --- | --- |
-| One static Go program, packaged for RPM and DEB | install with `dnf` or `apt`, nothing to babysit |
-| A web UI on `127.0.0.1` | usable without a terminal, invisible to the network |
-| Read-only database logins | the tools report and copy; they never need to write |
-| Security checks on the Go tools | CodeQL, Code Quality, OSV-Scanner, Dependabot and OpenSSF Scorecard |
+## Support and security
 
-## Community
+- **Bug reports and feature requests:** open an issue in the affected repository using its issue forms.
+- **Questions and ideas:** use [GitHub Discussions](https://github.com/orgs/Roaphy/discussions), or the affected repository's Discussions tab when it is enabled.
+- **Security vulnerabilities:** do not open a public issue. Use GitHub Private Vulnerability Reporting on the affected repository as described in [`SECURITY.md`](https://github.com/Roaphy/.github/blob/main/SECURITY.md).
+- **Contributing:** read [`CONTRIBUTING.md`](https://github.com/Roaphy/.github/blob/main/CONTRIBUTING.md). The shared `CONTRIBUTING.md` and `SECURITY.md` apply to repositories that do not override them locally.
 
-- **Docs, bugs and feature requests:** see each repository's README, then open an issue in the relevant repository.
-- **Paid support (any Roaphy repository):** email `ahmedhabeeb556@gmail.com` with the subject `[Roaphy Support]`. Paid work is agreed in writing before it starts. Never send passwords, tokens, keys, connection strings or customer data by email.
-- **Security reports:** follow the repository `SECURITY.md`; do not open a public issue.
-- **Contributing:** see [CONTRIBUTING.md](https://github.com/Roaphy/.github/blob/main/CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](https://github.com/Roaphy/.github/blob/main/CODE_OF_CONDUCT.md).
-
-## Licence
+## License
 
 All Roaphy repositories are licensed under Apache-2.0. Each repository states
-its licence in its `LICENSE` file.
+its license in its own `LICENSE` file.

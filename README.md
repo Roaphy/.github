@@ -1,30 +1,73 @@
 # Roaphy `.github`
 
-This repository holds the organization profile and the shared community health
-files that GitHub reuses across Roaphy repositories. There is no application
-code here.
+Shared organization profile, community health files, reusable workflows, and
+baseline config templates for Roaphy. There is no application code here.
 
-## Profile
+Repositories without their own `SECURITY.md`, `CONTRIBUTING.md`, `SUPPORT.md`,
+issue templates, or pull request template inherit the files in this repository.
 
-- [`profile/README.md`](profile/README.md) — renders at <https://github.com/Roaphy>
+> **License note:** GitHub does **not** inherit `LICENSE` across repositories.
+> `Roaphy/.github` has its own Apache-2.0 [`LICENSE`](LICENSE) for the workflows,
+> scripts, and templates in this repository. Every individual tool repository
+> must include its own Apache-2.0 `LICENSE` file.
 
-## Shared community files
+## Organization profile
 
-- [`CONTRIBUTING.md`](CONTRIBUTING.md) — how to report problems and send changes
-- [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) — Contributor Covenant 2.1
-- [`SECURITY.md`](SECURITY.md) — default security policy for repositories without their own
-- [`SUPPORT.md`](SUPPORT.md) — where to ask questions and report problems
-- [`.github/ISSUE_TEMPLATE/`](.github/ISSUE_TEMPLATE) — bug report and feature request templates
-- [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md) — pull request checklist
-- [`LICENSE`](LICENSE) — Apache-2.0 licence text
+- [`profile/README.md`](profile/README.md) renders at <https://github.com/Roaphy>.
 
-Repositories with their own `SECURITY.md`, `CONTRIBUTING.md` or issue templates
-use their own files instead of these defaults.
+## Shared community health files
 
-## Projects
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) — pull request workflow, Conventional Commits, Go and Python local checks, and the Roaphy Gate.
+- [`SECURITY.md`](SECURITY.md) — vulnerability reports through GitHub Private Vulnerability Reporting only.
+- [`SUPPORT.md`](SUPPORT.md) — GitHub Issues and GitHub Discussions only; no personal email addresses.
+- [`.github/ISSUE_TEMPLATE/`](.github/ISSUE_TEMPLATE) — bug report and feature request forms, plus contact links.
+- [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md) — lean pull request checklist.
 
-- [xtrachain](https://github.com/Roaphy/xtrachain) — backup chain manager for MySQL, MariaDB and Percona XtraBackup
-- [mongoscoop](https://github.com/Roaphy/mongoscoop) — MongoDB query results to Excel and CSV from a browser page
-- [percona-mysql-showdown](https://github.com/Roaphy/percona-mysql-showdown) — Percona Server for MySQL 8.4 LTS benchmark
-- [percona-mongo-showdown](https://github.com/Roaphy/percona-mongo-showdown) — Percona Server for MongoDB 8.0 benchmark
-- [percona-pg-showdown](https://github.com/Roaphy/percona-pg-showdown) — Percona Distribution for PostgreSQL 18 benchmark
+## Shared workflows
+
+Call a reusable workflow with a full 40-character commit SHA. Only local `./`
+references are exempt from pinning.
+
+- [`.github/workflows/reusable-go.yml`](.github/workflows/reusable-go.yml) — Go CI: `gofmt`, `go vet`, `go test -race`, `golangci-lint` v2, and `govulncheck`.
+- [`.github/workflows/reusable-python.yml`](.github/workflows/reusable-python.yml) — Python CI: lockfile or pinned-dependency check, `ruff format --check`, `ruff check`, `pytest`, and opt-in `pip-audit`.
+- [`.github/workflows/reusable-security.yml`](.github/workflows/reusable-security.yml) — OpenSSF Scorecard (default-branch push, schedule, and manual runs only), OSV-Scanner (PR diff scan on `pull_request`, full scan on other events), and conditional Trivy scans for container images (`Dockerfile`) and IaC (`deploy/` or `k8s/`).
+- [`.github/workflows/reusable-roaphy-gate.yml`](.github/workflows/reusable-roaphy-gate.yml) — runs [`.github/scripts/roaphy-gate.sh`](.github/scripts/roaphy-gate.sh) against the caller repository.
+- [`.github/workflows/go-security.yml`](.github/workflows/go-security.yml) — legacy Go security scans, kept unchanged for existing callers until they migrate.
+- [`.github/workflows/ci.yml`](.github/workflows/ci.yml) — self-check for this repository: YAML syntax, ShellCheck, and the Roaphy Gate.
+
+[`.github/dependabot.yml`](.github/dependabot.yml) enables weekly Dependabot updates
+for SHA-pinned GitHub Actions in this repository.
+
+Example caller:
+
+```yaml
+jobs:
+  go:
+    uses: Roaphy/.github/.github/workflows/reusable-go.yml@<full-40-character-commit-sha>
+    permissions:
+      contents: read
+```
+
+CodeQL, Dependabot alerts, secret scanning with push protection, and private
+vulnerability reporting are configured at the GitHub organization level. The
+shared security workflow does not duplicate CodeQL.
+
+## Baseline templates
+
+Copy the files from [`templates/`](templates) into a repository and adapt them:
+
+- `templates/.editorconfig`, `templates/.gitattributes`, `templates/gitignore-base`, `templates/gitignore-go`, `templates/gitignore-python`
+- `templates/golangci.v2.yml` — lean golangci-lint v2 config
+- `templates/MAINTAINERS.md`, `templates/AUTHORS`
+- `templates/NOTICE.individual`, `templates/NOTICE.collaborative`
+- `templates/dependabot.yml` — copy to `.github/dependabot.yml` for weekly `github-actions` updates
+
+`Roaphy/.github` uses the same baseline files at its root so the Roaphy Gate
+passes when run against this repository itself.
+
+## License
+
+`Roaphy/.github` is licensed under Apache-2.0. See [`LICENSE`](LICENSE).
+GitHub does **not** inherit `LICENSE` across repositories. Every tool repository
+must include its own Apache-2.0 `LICENSE` file with the complete Apache License
+2.0 text.

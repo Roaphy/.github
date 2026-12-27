@@ -1,0 +1,61 @@
+name: Reusable Roaphy Gate
+
+# Runs the shared Roaphy Gate compliance script against the caller repository.
+#
+# Caller example (pin the full 40-character commit SHA):
+#   jobs:
+#     gate:
+#       uses: Roaphy/.github/.github/workflows/reusable-roaphy-gate.yml@<40-char-sha>
+#       permissions:
+#         contents: read
+#       with:
+#         strict: true    # Production repositories (default)
+#                         # Use strict: false for Incubating repositories.
+#
+# The Gate script is read from Roaphy/.github at the same commit SHA that
+# defines this workflow invocation (job.workflow_sha), never from a moving ref.
+
+on:
+  workflow_call:
+    inputs:
+      strict:
+        description: Fail on findings (true, Production) or report them as warnings only (false, Incubating).
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    name: Roaphy Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out caller repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check out Roaphy/.github at this workflow's commit SHA
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Roaphy/.github
+          ref: ${{ job.workflow_sha }}
+          path: .roaphy-github
+          persist-credentials: false
+
+      - name: Run Roaphy Gate
+        env:
+          GATE_STRICT: ${{ inputs.strict }}
+          ROAPHY_WORKFLOW_SHA: ${{ job.workflow_sha }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$ROAPHY_WORKFLOW_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::job.workflow_sha is not a 40-character commit SHA: $ROAPHY_WORKFLOW_SHA"
+            exit 1
+          fi
+          bash .roaphy-github/.github/scripts/roaphy-gate.sh --target "$GITHUB_WORKSPACE"

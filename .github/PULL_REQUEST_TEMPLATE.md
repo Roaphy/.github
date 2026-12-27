@@ -1,14 +1,6 @@
 ## Summary
 
-<!-- What does this change do, and why? -->
-
-## Problem it prevents
-
-<!-- Which failure, bug or gap does this fix? Link the issue or Discussion. -->
-
-## What changed
-
--
+<!-- What does this change do, and why? Link the issue or Discussion. -->
 
 ## Testing
 
@@ -16,7 +8,7 @@
 
 ## Checklist
 
-- [ ] I ran the relevant tests and build checks.
-- [ ] I updated the documentation and `CHANGELOG.md` for user-visible changes.
-- [ ] I did not add secrets, credentials or private data.
-- [ ] I considered the security impact and followed `SECURITY.md` for sensitive reports.
+- [ ] Tests pass (`go test -race ./...` for Go, `pytest` for Python).
+- [ ] Formatter and linter are clean (`gofmt` and `golangci-lint` for Go, `ruff format --check .` and `ruff check .` for Python).
+- [ ] Documentation is updated for user-visible changes.
+- [ ] No secrets, credentials, personal data, or temporary files are included.

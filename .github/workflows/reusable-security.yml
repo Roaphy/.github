@@ -1,0 +1,202 @@
+name: Reusable security scans
+
+# Shared security scans for all Roaphy Go and Python repositories.
+#
+# Caller example (pin the full 40-character commit SHA):
+#   jobs:
+#     security:
+#       uses: Roaphy/.github/.github/workflows/reusable-security.yml@<40-char-sha>
+#       permissions:
+#         actions: read
+#         contents: read
+#         id-token: write
+#         security-events: write
+#
+# Event logic:
+#   - Scorecard runs only on push, schedule, or workflow_dispatch, and only
+#     when the ref is the default branch. It is skipped on pull_request runs
+#     (including fork pull requests) so those runs are never broken.
+#   - OSV-Scanner on pull_request uses osv-scanner-reusable-pr.yml. That
+#     workflow compares the base branch with the pull request and fails only
+#     on new findings. SARIF upload is skipped for fork pull requests because
+#     their token is read-only.
+#   - OSV-Scanner on every other event (push, schedule, workflow_dispatch, ...)
+#     uses osv-scanner-reusable.yml for a full repository scan.
+#   - Trivy runs ONLY for a container image (Dockerfile) and IaC manifests
+#     (deploy/ or k8s/) when those files exist. Trivy does NOT scan
+#     dependencies, so it does not duplicate OSV-Scanner CVE alerts.
+#
+# CodeQL, Dependabot alerts, secret scanning with push protection, and private
+# vulnerability reporting are configured at the GitHub organization level and
+# are intentionally not duplicated here.
+
+on:
+  workflow_call:
+    inputs:
+      trivy-version:
+        description: Trivy engine version used by aquasecurity/trivy-action.
+        required: false
+        type: string
+        default: v0.77.0
+
+permissions:
+  contents: read
+
+jobs:
+  scorecard:
+    name: OpenSSF Scorecard
+    runs-on: ubuntu-latest
+    if: ${{ (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.event.repository.default_branch == github.ref_name }}
+    permissions:
+      contents: read
+      security-events: write
+      id-token: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run Scorecard analysis
+        uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0
+        with:
+          results_file: results.sarif
+          results_format: sarif
+          publish_results: true
+
+      - name: Upload Scorecard SARIF
+        if: ${{ always() && hashFiles('results.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: results.sarif
+          category: scorecard
+
+  osv-scan:
+    name: OSV-Scanner (full scan)
+    if: ${{ github.event_name != 'pull_request' }}
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@b063649de1d90608953d3544d68935524358a428 # v2.8.1
+    with:
+      scan-args: |-
+        --recursive
+        ./
+      fail-on-vuln: true
+
+  osv-scan-pr:
+    name: OSV-Scanner (pull request)
+    if: ${{ github.event_name == 'pull_request' }}
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@b063649de1d90608953d3544d68935524358a428 # v2.8.1
+    with:
+      scan-args: |-
+        --recursive
+        ./
+      fail-on-vuln: true
+      upload-sarif: ${{ github.event.pull_request.head.repo.fork == false }}
+
+  trivy:
+    name: Trivy image and IaC scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Detect Dockerfile and IaC directories
+        id: detect
+        run: |
+          set -euo pipefail
+          if [ -f Dockerfile ]; then
+            echo "has_dockerfile=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_dockerfile=false" >> "$GITHUB_OUTPUT"
+          fi
+          if [ -d deploy ]; then
+            echo "has_deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_deploy=false" >> "$GITHUB_OUTPUT"
+          fi
+          if [ -d k8s ]; then
+            echo "has_k8s=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_k8s=false" >> "$GITHUB_OUTPUT"
+          fi
+          if [ ! -f Dockerfile ] && [ ! -d deploy ] && [ ! -d k8s ]; then
+            echo "No Dockerfile, deploy/ or k8s/ directory found. Trivy steps are skipped."
+          fi
+
+      - name: Build container image for scanning
+        if: ${{ steps.detect.outputs.has_dockerfile == 'true' }}
+        run: docker build --platform linux/amd64 -t local/roaphy-scan:ci .
+
+      - name: Scan container image with Trivy
+        id: trivy-image
+        if: ${{ steps.detect.outputs.has_dockerfile == 'true' }}
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: ${{ inputs.trivy-version }}
+          scan-type: image
+          image-ref: local/roaphy-scan:ci
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          format: sarif
+          output: trivy-image.sarif
+          exit-code: 1
+
+      - name: Upload container image SARIF
+        if: ${{ always() && steps.trivy-image.outcome != 'skipped' && hashFiles('trivy-image.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: trivy-image.sarif
+          category: trivy-image
+
+      - name: Scan deploy/ with Trivy
+        id: trivy-deploy
+        if: ${{ steps.detect.outputs.has_deploy == 'true' }}
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: ${{ inputs.trivy-version }}
+          scan-type: config
+          scan-ref: deploy
+          severity: HIGH,CRITICAL
+          format: sarif
+          output: trivy-deploy.sarif
+          exit-code: 1
+
+      - name: Upload deploy/ SARIF
+        if: ${{ always() && steps.trivy-deploy.outcome != 'skipped' && hashFiles('trivy-deploy.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: trivy-deploy.sarif
+          category: trivy-iac-deploy
+
+      - name: Scan k8s/ with Trivy
+        id: trivy-k8s
+        if: ${{ steps.detect.outputs.has_k8s == 'true' }}
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: ${{ inputs.trivy-version }}
+          scan-type: config
+          scan-ref: k8s
+          severity: HIGH,CRITICAL
+          format: sarif
+          output: trivy-k8s.sarif
+          exit-code: 1
+
+      - name: Upload k8s/ SARIF
+        if: ${{ always() && steps.trivy-k8s.outcome != 'skipped' && hashFiles('trivy-k8s.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: trivy-k8s.sarif
+          category: trivy-iac-k8s

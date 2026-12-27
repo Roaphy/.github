@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Report a security vulnerability
-    url: https://github.com/Roaphy/.github/blob/main/SECURITY.md#reporting-a-vulnerability
-    about: Follow the repository SECURITY.md and report privately in the affected repository. Do not open a public issue.
+  - name: Questions and ideas (GitHub Discussions)
+    url: https://github.com/orgs/Roaphy/discussions
+    about: Ask usage questions and share ideas. If Discussions is not enabled for a repository, open an issue there instead.
+  - name: Report a security vulnerability privately
+    url: https://github.com/Roaphy/.github/security/advisories/new
+    about: Use GitHub Private Vulnerability Reporting only. Do not open a public issue for security problems.
