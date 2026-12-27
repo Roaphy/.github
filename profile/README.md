@@ -60,11 +60,12 @@ Reproducible Rocky Linux 9 benchmarks using the xtrachain workload:
 ## Community
 
 - **Docs, bugs and feature requests:** see each repository's README, then open an issue in the relevant repository.
-- **Paid support (`mongoscoop`):** email `ahmedhabeeb556@gmail.com` with the subject `[MongoScoop Support]`. Paid work is agreed in writing before it starts. Never send passwords, tokens, keys, connection strings or customer data by email.
+- **Paid support (any Roaphy repository):** email `ahmedhabeeb556@gmail.com` with the subject `[Roaphy Support]`. Paid work is agreed in writing before it starts. Never send passwords, tokens, keys, connection strings or customer data by email.
 - **Security reports:** follow the repository `SECURITY.md`; do not open a public issue.
 - **Contributing:** see [CONTRIBUTING.md](https://github.com/Roaphy/.github/blob/main/CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](https://github.com/Roaphy/.github/blob/main/CODE_OF_CONDUCT.md).
 
 ## Licence
 
-Each repository states its licence in its `LICENSE` file. In `mongoscoop`,
-releases through `v3.2.2` remain MIT-licensed; newer releases follow Apache-2.0.
+All Roaphy repositories are licensed under Apache-2.0. Each repository states
+its licence in its `LICENSE` file. In `mongoscoop`, releases through `v3.2.2`
+remain MIT-licensed; newer releases follow Apache-2.0.
