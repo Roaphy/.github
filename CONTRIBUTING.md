@@ -31,5 +31,5 @@ database tools and reproducible benchmark notes.
 
 ## Licence
 
-By contributing, you agree that your contributions are licensed under the MIT
-License.
+By contributing, you agree that your contributions are licensed under
+Apache-2.0.

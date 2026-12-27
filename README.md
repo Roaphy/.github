@@ -16,7 +16,7 @@ code here.
 - [`SUPPORT.md`](SUPPORT.md) — where to ask questions and report problems
 - [`.github/ISSUE_TEMPLATE/`](.github/ISSUE_TEMPLATE) — bug report and feature request templates
 - [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md) — pull request checklist
-- [`LICENSE`](LICENSE) — MIT licence text
+- [`LICENSE`](LICENSE) — Apache-2.0 licence text
 
 Repositories with their own `SECURITY.md`, `CONTRIBUTING.md` or issue templates
 use their own files instead of these defaults.
