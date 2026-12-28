@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="../assets/roaphy-banner.png" width="760" alt="Roaphy" />
+<img src="../assets/roaphy-prompt-banner.png" width="760" alt="Roaphy" />
 
 # Roaphy
 
