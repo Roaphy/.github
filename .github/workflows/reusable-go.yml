@@ -100,6 +100,7 @@ jobs:
         with:
           version: ${{ inputs.golangci-lint-version }}
           working-directory: ${{ inputs.working-directory }}
+          args: --max-same-issues=0 --max-issues-per-linter=0
 
       - name: Run govulncheck
         env:
