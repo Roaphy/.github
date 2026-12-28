@@ -2,9 +2,7 @@
 
 <img src="../assets/roaphy-prompt-banner.png" width="760" alt="Roaphy" />
 
-# Roaphy
-
-**Production-grade open-source tools for DBAs. Minimal, auditable, built for real workloads.**
+**Minimal, auditable, built for real workloads.**
 
 </div>
 
