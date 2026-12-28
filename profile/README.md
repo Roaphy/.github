@@ -1,5 +1,7 @@
 <div align="center">
 
+![Roaphy](../assets/roaphy-banner.png)
+
 # Roaphy
 
 **Production-grade open-source tools for DBAs. Minimal, auditable, built for real workloads.**
