@@ -19,7 +19,7 @@ already run.
 | [xtrachain](https://github.com/Roaphy/xtrachain) | MySQL, MariaDB and Percona XtraBackup backup chains: backup, verify, prepare, point-in-time restore, retention | Go | Incubating | [@Habeeb556](https://github.com/Habeeb556) |
 | [mongoscoop](https://github.com/Roaphy/mongoscoop) | MongoDB: run `mongosh` scripts in a browser page and export results to XLSX or CSV | Go | Incubating | [@Habeeb556](https://github.com/Habeeb556) |
 | [OraPgStream](https://github.com/Roaphy/OraPgStream) | Oracle to PostgreSQL change data capture (CDC) using LogMiner | Python | Incubating | [@Desho-1](https://github.com/Desho-1) |
-| _Incoming Go tool_ | Placeholder for the next Go tool | Go | Incubating | TBD |
+| [roaguard](https://github.com/Roaphy/roaguard) | MySQL, Percona Server/PXC, and PostgreSQL read-only security configuration auditor (CLI and embedded web GUI) | Go | Incubating | [@Habeeb556](https://github.com/Habeeb556) |
 | _Incoming Python tool_ | Placeholder for the next Python tool | Python | Incubating | TBD |
 
 Status tiers:
