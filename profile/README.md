@@ -4,9 +4,16 @@
 
 **Minimal, auditable, built for real workloads.**
 
+<a href="#why-roaphy">Why Roaphy</a> · <a href="#tool-catalog">Tools</a> · <a href="#engineering-standard">Standard</a> · <a href="#support-and-security">Support</a>
+
 </div>
 
 ---
+
+## Why Roaphy?
+
+- **Roa · رؤى** is Arabic for "visions". We want every DBA to have a clear view of their databases.
+- **Phy** comes from the physical layer, the base everything else runs on. It is the shared foundation under all our tools, whatever their names.
 
 Roaphy builds small, self-hosted tools for database operations. Each tool does
 one job, ships with a verifiable build, and keeps your data on servers you
@@ -20,7 +27,8 @@ already run.
 | <img src="https://raw.githubusercontent.com/Roaphy/.github/main/profile/mongoscoop.png" width="40" alt="mongoscoop" /> | [mongoscoop](https://github.com/Roaphy/mongoscoop) | MongoDB: run `mongosh` scripts in a browser page and export results to XLSX or CSV | Go | Incubating | [@Habeeb556](https://github.com/Habeeb556) |
 | <img src="https://raw.githubusercontent.com/Roaphy/.github/main/profile/OraPgStream.png" width="40" alt="OraPgStream" /> | [OraPgStream](https://github.com/Roaphy/OraPgStream) | Oracle to PostgreSQL change data capture (CDC) using LogMiner | Python | Incubating | [@Desho-1](https://github.com/Desho-1) |
 | <img src="https://raw.githubusercontent.com/Roaphy/.github/main/profile/roaguard.png" width="40" alt="roaguard" /> | [roaguard](https://github.com/Roaphy/roaguard) | MySQL, Percona Server/PXC, and PostgreSQL read-only security configuration auditor (CLI and embedded web GUI) | Go | Incubating | [@Habeeb556](https://github.com/Habeeb556) |
-| | _Incoming Python tool_ | Placeholder for the next Python tool | Python | Incubating | TBD |
+
+More tools are on the way.
 
 Status tiers:
 
