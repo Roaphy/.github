@@ -21,12 +21,12 @@ already run.
 
 ## Tool catalog
 
-| | Tool | Engine / Scope | Stack | Status | Lead Maintainer |
-| --- | --- | --- | --- | --- | --- |
-| <img src="https://raw.githubusercontent.com/Roaphy/.github/main/profile/xtrachain.png" width="40" alt="xtrachain" /> | [xtrachain](https://github.com/Roaphy/xtrachain) | MySQL, MariaDB and Percona XtraBackup backup chains: backup, verify, prepare, point-in-time restore, retention | Go | Incubating | [@Habeeb556](https://github.com/Habeeb556) |
-| <img src="https://raw.githubusercontent.com/Roaphy/.github/main/profile/mongoscoop.png" width="40" alt="mongoscoop" /> | [mongoscoop](https://github.com/Roaphy/mongoscoop) | MongoDB: run `mongosh` scripts in a browser page and export results to XLSX or CSV | Go | Incubating | [@Habeeb556](https://github.com/Habeeb556) |
-| <img src="https://raw.githubusercontent.com/Roaphy/.github/main/profile/OraPgStream.png" width="40" alt="OraPgStream" /> | [OraPgStream](https://github.com/Roaphy/OraPgStream) | Oracle to PostgreSQL change data capture (CDC) using LogMiner | Python | Incubating | [@Desho-1](https://github.com/Desho-1) |
-| <img src="https://raw.githubusercontent.com/Roaphy/.github/main/profile/roaguard.png" width="40" alt="roaguard" /> | [roaguard](https://github.com/Roaphy/roaguard) | MySQL, Percona Server/PXC, and PostgreSQL read-only security configuration auditor (CLI and embedded web GUI) | Go | Incubating | [@Habeeb556](https://github.com/Habeeb556) |
+| Tool | Engine / Scope | Stack | Status | Lead Maintainer |
+| :---: | --- | --- | --- | --- |
+| <img src="https://raw.githubusercontent.com/Roaphy/.github/main/profile/xtrachain.png" width="40" height="40" alt="xtrachain" /><br />[xtrachain](https://github.com/Roaphy/xtrachain) | MySQL, MariaDB and Percona XtraBackup backup chains: backup, verify, prepare, point-in-time restore, retention | Go | Incubating | [@Habeeb556](https://github.com/Habeeb556) |
+| <img src="https://raw.githubusercontent.com/Roaphy/.github/main/profile/mongoscoop.png" width="40" height="40" alt="mongoscoop" /><br />[mongoscoop](https://github.com/Roaphy/mongoscoop) | MongoDB: run `mongosh` scripts in a browser page and export results to XLSX or CSV | Go | Incubating | [@Habeeb556](https://github.com/Habeeb556) |
+| <img src="https://raw.githubusercontent.com/Roaphy/.github/main/profile/OraPgStream.png" width="40" height="40" alt="OraPgStream" /><br />[OraPgStream](https://github.com/Roaphy/OraPgStream) | Oracle to PostgreSQL change data capture (CDC) using LogMiner | Python | Incubating | [@Desho-1](https://github.com/Desho-1) |
+| <img src="https://raw.githubusercontent.com/Roaphy/.github/main/profile/roaguard.png" width="40" height="40" alt="roaguard" /><br />[roaguard](https://github.com/Roaphy/roaguard) | MySQL, Percona Server/PXC, and PostgreSQL read-only security configuration auditor (CLI and embedded web GUI) | Go | Incubating | [@Habeeb556](https://github.com/Habeeb556) |
 
 More tools are on the way.
 
