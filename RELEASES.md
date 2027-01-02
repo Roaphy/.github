@@ -85,15 +85,32 @@ Example:
 
 Early releases used direct commits, so their range has no merged PRs and the
 generated notes contain only the Full Changelog link. For those releases, build
-the What's Changed list from the commit subjects in the tag range:
+the What's Changed list from the commits in the tag range:
 
 ```text
-* <commit subject> by @<author> in <full commit URL>
+* <type>(<scope>): <original commit subject> by @<author> in <full commit URL>
 ```
 
-Exclude merge commits and release/version-bump commits. When a range has both
-merged PRs and direct commits that are not part of a PR, add those direct
-commits in the same format after the generated bullets so nothing is missing.
+- Give every bullet a Conventional Commits type based on what the commit
+  actually changed (inspect the diff, not the subject alone): `feat`, `fix`,
+  `perf`, `refactor`, `docs`, `test`, `ci`, `chore`, `style`, `build`.
+- Add a scope when it is obvious, for example `feat(ui):` or `docs(readme):`.
+- Keep the original commit subject after the prefix. The prefix exists only in
+  the release notes; never rewrite git history for it.
+- Include only `feat`, `fix`, `perf`, and user-visible `refactor` commits.
+  Exclude `docs`, `test`, `ci`, `chore`, `style`, and `build` commits, and
+  refactors that users cannot see. Excluded commits stay visible in the Full
+  Changelog compare link.
+- Exclude merge commits and release/version-bump commits.
+- When a range has both merged PRs and direct commits that are not part of a
+  PR, add the direct commits in the same format after the generated PR bullets.
+  The generated PR list stays unchanged.
+
+Example:
+
+```text
+* feat: detect datadir, socket and datadir owner defaults from the running server by @Habeeb556 in https://github.com/Roaphy/xtrachain/commit/9810351032c39d72de35b34f8320164551830d32
+```
 
 ## Automation in tool repositories
 
@@ -111,3 +128,8 @@ commits in the same format after the generated bullets so nothing is missing.
 - The workflow fails when a commit in the release range has a breaking change
   marker (`!:`, `BREAKING CHANGE`, or `BREAKING-CHANGE`) and the notes file
   has no `## Breaking changes` section.
+- Pull request titles follow Conventional Commits (`type(scope): summary`).
+  The Roaphy Gate workflow and this repository's CI reject a pull request
+  whose title does not match; automation authors (Dependabot, Renovate,
+  GitHub Actions) are skipped. This keeps the type prefix on generated
+  What's Changed bullets.

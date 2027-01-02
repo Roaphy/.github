@@ -36,6 +36,11 @@ Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/):
 Common types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `ci`, `build`, `perf`.
 Mark a breaking change with `!` after the type or scope, or with a `BREAKING CHANGE:` footer.
 
+Pull request titles use the same Conventional Commits format (`type(scope): summary`) and are
+checked by CI and the Roaphy Gate. Allowed types are `feat`, `fix`, `perf`, `refactor`, `docs`,
+`test`, `ci`, `chore`, `style`, `build`, and `revert`. Pull requests from Dependabot, Renovate,
+and GitHub Actions are skipped.
+
 Examples:
 
 - `feat(restore): add point-in-time restore by timestamp`
@@ -84,6 +89,7 @@ The Gate fails when:
 - any `.github/workflows/*.yml` file uses an action or reusable workflow that is not pinned to a full 40-character commit SHA (only local `./` references are exempt), or lacks an explicit top-level `permissions:` block;
 - the repository tracks scratch or secret artifacts: `.tmpedit/`, `.env`, `*.pem`, `*.key`, or `*.bundle`;
 - `README.md` contains a personal email address (fenced code blocks are ignored), more than 4 top-level badges, or a broken relative file link.
+- a pull request title does not follow Conventional Commits.
 
 Maturity tiers:
 
