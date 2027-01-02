@@ -18,6 +18,7 @@ issue templates, or pull request template inherit the files in this repository.
 ## Shared community health files
 
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — pull request workflow, Conventional Commits, Go and Python local checks, and the Roaphy Gate.
+- [`RELEASES.md`](RELEASES.md) — release name and body standard for every Roaphy tool repository, including the no-PRs commit fallback.
 - [`SECURITY.md`](SECURITY.md) — vulnerability reports through GitHub Private Vulnerability Reporting only.
 - [`SUPPORT.md`](SUPPORT.md) — GitHub Issues and GitHub Discussions only; no personal email addresses.
 - [`.github/ISSUE_TEMPLATE/`](.github/ISSUE_TEMPLATE) — bug report and feature request forms, plus contact links.
