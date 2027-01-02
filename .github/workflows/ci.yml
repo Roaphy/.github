@@ -76,7 +76,7 @@ jobs:
           shellcheck --version
 
       - name: Run ShellCheck
-        run: shellcheck .github/scripts/roaphy-gate.sh .github/scripts/check-pr-title.sh
+        run: shellcheck .github/scripts/roaphy-gate.sh .github/scripts/check-pr-title.sh .github/scripts/release-guard.sh .github/scripts/test-release-guard.sh
 
       - name: Check pull request title
         if: github.event_name == 'pull_request'
@@ -84,6 +84,9 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         run: bash .github/scripts/check-pr-title.sh "$PR_TITLE" "$PR_AUTHOR"
+
+      - name: Test release guard
+        run: bash .github/scripts/test-release-guard.sh .github/scripts/release-guard.sh
 
       - name: Run Roaphy Gate
         run: bash .github/scripts/roaphy-gate.sh

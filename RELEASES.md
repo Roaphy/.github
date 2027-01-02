@@ -125,9 +125,15 @@ Example:
 - `.github/scripts/release-body.py` validates the notes file, builds the body
   from the hand-written sections plus GitHub's generated What's Changed and
   Full Changelog, and drops other generated sections such as New Contributors.
-- The workflow fails when a commit in the release range has a breaking change
-  marker (`!:`, `BREAKING CHANGE`, or `BREAKING-CHANGE`) and the notes file
-  has no `## Breaking changes` section.
+- Tool repositories call the reusable `reusable-release-guard.yml` workflow
+  from `Roaphy/.github` (pinned to a full commit SHA). It fails the release
+  when a commit in the release range has a breaking change marker (`!:`,
+  `BREAKING CHANGE`, or `BREAKING-CHANGE`) and the notes file has no
+  `## Breaking changes` section. The guard captures the commit list before
+  it searches it, so `grep -q` cannot close the pipe early under `pipefail`.
+- `.github/scripts/test-release-guard.sh` tests the guard for the blocked,
+  allowed-with-section, and no-marker cases. Each tool repository runs these
+  tests in its `release-guard-test` workflow.
 - Pull request titles follow Conventional Commits (`type(scope): summary`).
   The Roaphy Gate workflow and this repository's CI reject a pull request
   whose title does not match; automation authors (Dependabot, Renovate,
