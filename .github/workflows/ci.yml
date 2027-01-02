@@ -76,7 +76,7 @@ jobs:
           shellcheck --version
 
       - name: Run ShellCheck
-        run: shellcheck .github/scripts/roaphy-gate.sh .github/scripts/check-pr-title.sh .github/scripts/release-guard.sh .github/scripts/test-release-guard.sh
+        run: shellcheck .github/scripts/roaphy-gate.sh .github/scripts/check-pr-title.sh .github/scripts/release-guard.sh .github/scripts/test-release-guard.sh .github/scripts/test-roaphy-gate.sh
 
       - name: Check pull request title
         if: github.event_name == 'pull_request'
@@ -87,6 +87,9 @@ jobs:
 
       - name: Test release guard
         run: bash .github/scripts/test-release-guard.sh .github/scripts/release-guard.sh
+
+      - name: Test Roaphy Gate
+        run: bash .github/scripts/test-roaphy-gate.sh .github/scripts/roaphy-gate.sh
 
       - name: Run Roaphy Gate
         run: bash .github/scripts/roaphy-gate.sh

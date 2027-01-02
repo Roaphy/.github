@@ -90,6 +90,7 @@ The Gate fails when:
 - the repository tracks scratch or secret artifacts: `.tmpedit/`, `.env`, `*.pem`, `*.key`, or `*.bundle`;
 - `README.md` contains a personal email address (fenced code blocks are ignored), more than 4 top-level badges, or a broken relative file link.
 - a pull request title does not follow Conventional Commits.
+- a workflow `run` step or tracked shell script pipes into an early-exit reader (`head`, `grep -q`/`-m`/`-l`/`-L`, `sed` `q`/`Q`, `awk` `exit`, or bare `read`) while `pipefail` is active.
 
 Maturity tiers:
 
