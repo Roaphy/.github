@@ -16,7 +16,7 @@ repositories that do not provide their own `CONTRIBUTING.md`.
 1. Fork the repository and create a branch from `main`.
 2. Keep one problem per pull request. Keep the diff small and focused.
 3. Follow the existing style and configuration in the repository.
-4. Update documentation and `CHANGELOG.md` when behavior changes.
+4. Update documentation and `CHANGELOG.md` when behavior changes. Releases follow [`RELEASES.md`](RELEASES.md) for release names and notes.
 5. Do not commit secrets, credentials, private keys, `.env` files, or real customer data.
 6. Open the pull request and fill in the checklist. Describe the failure it prevents, what you tested, and the OS and database versions you used.
 7. Link the issue when one exists, and be ready to make small review changes.
