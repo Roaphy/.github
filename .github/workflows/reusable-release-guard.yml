@@ -1,0 +1,79 @@
+name: Reusable Release Guard
+
+# Blocks a release when a commit in the tag range has a breaking change marker
+# (!:, BREAKING CHANGE, or BREAKING-CHANGE) but the release notes file has no
+# "## Breaking changes" section.
+#
+# The guard script is read from Roaphy/.github at the same commit SHA that pins
+# this workflow invocation (job.workflow_sha), never from a moving ref.
+#
+# Caller example (pin the full 40-character commit SHA):
+#   jobs:
+#     guard:
+#       permissions:
+#         contents: read
+#       uses: Roaphy/.github/.github/workflows/reusable-release-guard.yml@<40-char-sha>
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag to check. Defaults to the pushed tag (github.ref_name).
+        required: false
+        type: string
+        default: ''
+      previous_tag:
+        description: Previous tag in version order. Defaults to git describe on tag^.
+        required: false
+        type: string
+        default: ''
+      notes_file:
+        description: Path to the handwritten release notes file. Defaults to .github/release-notes/<tag>.md.
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    name: Release guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out caller repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check out Roaphy/.github at this workflow's commit SHA
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Roaphy/.github
+          ref: ${{ job.workflow_sha }}
+          path: .roaphy-github
+          persist-credentials: false
+
+      - name: Check breaking-change notes
+        env:
+          ROAPHY_WORKFLOW_SHA: ${{ job.workflow_sha }}
+          GUARD_TAG: ${{ inputs.tag }}
+          GUARD_PREVIOUS_TAG: ${{ inputs.previous_tag }}
+          GUARD_NOTES_FILE: ${{ inputs.notes_file }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$ROAPHY_WORKFLOW_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::job.workflow_sha is not a 40-character commit SHA: $ROAPHY_WORKFLOW_SHA"
+            exit 1
+          fi
+          tag="${GUARD_TAG:-$GITHUB_REF_NAME}"
+          notes="${GUARD_NOTES_FILE:-.github/release-notes/${tag}.md}"
+          args=("$GITHUB_WORKSPACE" "$tag" "$notes")
+          if [ -n "$GUARD_PREVIOUS_TAG" ]; then
+            args+=("$GUARD_PREVIOUS_TAG")
+          fi
+          bash .roaphy-github/.github/scripts/release-guard.sh "${args[@]}"
